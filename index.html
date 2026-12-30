@@ -248,10 +248,16 @@
   </style>
   <script>
     document.documentElement.classList.add('cms-loading');
+    // Pre-fetch site-data.json immediately at 0ms so mobile browsers don't flash old defaults
+    window.__siteDataPromise = (typeof fetch === 'function')
+      ? fetch('./site-data.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+      : Promise.resolve(null);
     // Safety fallback so page is never stuck hidden on slow networks
     setTimeout(function () {
       document.documentElement.classList.remove('cms-loading');
-    }, 1200);
+    }, 4500);
   </script>
 </head>
 
@@ -270,8 +276,7 @@
             class="w-12 h-12 rounded-full object-cover border-2 border-amberwood shadow-md group-hover:scale-105 transition-all duration-300 bg-[#122136]">
           <div>
             <span id="brandNameText"
-              class="font-serif text-2xl font-semibold tracking-wide text-wood-50 block leading-tight">Heritage
-              Woodcraft</span>
+              class="font-serif text-2xl font-semibold tracking-wide text-wood-50 block leading-tight">Crown Craft</span>
             <span id="brandTaglineText"
               class="text-[10px] tracking-[0.18em] uppercase font-medium text-amberwood block">Custom Timber
               Studio</span>
@@ -1737,7 +1742,7 @@
   </footer>
 
   <!-- App Script -->
-  <script src="app.js?v=20261230b"></script>
+  <script src="app.js?v=20261230c"></script>
 </body>
 
 </html>

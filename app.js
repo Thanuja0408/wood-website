@@ -540,10 +540,10 @@ async function loadPublishedSiteData() {
   const urlInput = document.getElementById('cmsBackendUrlInput');
   if (urlInput) urlInput.value = apiUrl;
 
-  // 1. Try Backend API first
-  if (apiUrl || location.protocol.startsWith('http')) {
+  // 1. Try Backend API first only if a backend URL is configured (or on localhost)
+  if (apiUrl) {
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/site-data`, { cache: 'no-store' }, 2500);
+      const res = await fetchWithTimeout(`${apiUrl}/api/site-data`, { cache: 'no-store' }, 3000);
       if (res.ok) {
         const json = await res.json();
         if (json?.success) {
@@ -557,11 +557,17 @@ async function loadPublishedSiteData() {
     }
   }
 
-  // 2. Fallback to static site-data.json
+  // 2. Use pre-fetched static site-data.json from <head> (or fetch fresh if needed)
   try {
-    const res = await fetchWithTimeout(`./site-data.json?t=${Date.now()}`, { cache: 'no-store' }, 2500);
-    if (res.ok) {
-      const data = await res.json();
+    let data = null;
+    if (window.__siteDataPromise) {
+      data = await window.__siteDataPromise;
+      window.__siteDataPromise = null;
+    } else {
+      const res = await fetchWithTimeout(`./site-data.json?t=${Date.now()}`, { cache: 'no-store' }, 15000);
+      if (res.ok) data = await res.json();
+    }
+    if (data) {
       const applied = applyPublishedPayload(data);
       setCmsSyncStatus('static', applied
         ? 'Static Mode: Loaded published site-data.json'
